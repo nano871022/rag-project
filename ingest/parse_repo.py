@@ -14,6 +14,34 @@ try:
 except ImportError:  # pragma: no cover - fallback for environments without PyYAML
     yaml = None
 
+import sys
+# Append project root to sys.path so we can import agents module
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.append(str(_PROJECT_ROOT))
+
+try:
+    from agents.llm_config import load_llm_config, build_client
+    LLM_CONFIG_AVAILABLE = True
+except ImportError:
+    load_llm_config = None
+    build_client = None
+    LLM_CONFIG_AVAILABLE = False
+
+_llm_client = None
+_llm_config = None
+
+def _get_llm_client_and_config():
+    global _llm_client, _llm_config
+    if _llm_client is None and LLM_CONFIG_AVAILABLE:
+        try:
+            config_file_path = _PROJECT_ROOT / "settings.yaml"
+            _llm_config = load_llm_config(config_file_path)
+            _llm_client = build_client(_llm_config)
+        except Exception as e:
+            print(f"      [LLM INIT WARNING] Error initializing LLM client: {e}. Fallback to simulated mode.")
+    return _llm_client, _llm_config
+
 # --- Configuración de lenguajes AST (Java/Kotlin) ---
 JAVA_LANGUAGE = Language(tsjava.language())
 KOTLIN_LANGUAGE = Language(tskotlin.language())
@@ -279,7 +307,7 @@ PROCESADORES_CONFIG = {
 def analizar_con_agente_ia(repo_name: str, filepath: str, contenido: str, es_codigo: bool) -> dict:
     """
     Se conecta a un agente de IA (local o remoto) para realizar un análisis profundo del archivo.
-    NOTA: Esta es una implementación simulada. Aquí es donde conectarías tu LLM.
+    Utiliza la configuración cargada desde settings.yaml.
     """
     print(f"    -> Analizando con Agente IA: {filepath}")
 
@@ -288,20 +316,36 @@ def analizar_con_agente_ia(repo_name: str, filepath: str, contenido: str, es_cod
     else:
         prompt = PREGUNTAS_ANALISIS_DOCUMENTACION.format(filepath=filepath, repo=repo_name)
 
-    # --- INICIO DE LA SIMULACIÓN ---
-    # En un caso real, aquí harías la llamada a tu modelo:
-    # client = LmStudioClient()  # o cualquier otro cliente
-    # response = client.chat.completions.create(
-    #     model="<tu-modelo>",
-    #     messages=[
-    #         {"role": "system", "content": prompt},
-    #         {"role": "user", "content": f"Contenido del archivo:\n```\n{contenido}\n```"}
-    #     ]
-    # )
-    # return json.loads(response.choices[0].message.content)
-    # --- FIN DE LA SIMULACIÓN ---
+    client, config = _get_llm_client_and_config()
+    if client is not None and config is not None:
+        try:
+            model_name = config.get("model", "qwen")
+            response = client.chat.completions.create(
+                model=model_name,
+                messages=[
+                    {"role": "system", "content": prompt},
+                    {"role": "user", "content": f"Contenido del archivo:\n```\n{contenido}\n```"}
+                ],
+                temperature=config.get("temperature", 0.2),
+                max_tokens=config.get("max_tokens", 512),
+            )
+            raw_content = response.choices[0].message.content or ""
 
-    # Devolvemos un diccionario simulado para demostrar la estructura
+            cleaned = raw_content.strip()
+            if cleaned.startswith("```"):
+                cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+                cleaned = re.sub(r"\s*```$", "", cleaned)
+
+            return json.loads(cleaned)
+        except Exception as e:
+            print(f"      [LLM CALL WARNING] Error al llamar al LLM o parsear JSON: {e}. Usando respuesta simulada.")
+            try:
+                if 'raw_content' in locals() and raw_content:
+                    return {"agent_analysis": raw_content}
+            except Exception:
+                pass
+
+    # Respuesta simulada de fallback si no se puede usar el LLM o si hay un fallo total
     if es_codigo:
         return {
             "agent_analysis": "Análisis simulado: Clase de utilidad para cálculos de amortización."
