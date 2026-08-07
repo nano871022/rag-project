@@ -1,0 +1,12 @@
+{
+  "architecture_decisions": [
+    "The local language model is currently unavailable. Please load a model in LM Studio or set LM_STUDIO_MODEL.",
+    "La soluci\u00f3n **introduce las siguientes reglas/convensiones arquitect\u00f3nicas**:\n\n1. **\"Solo Room local\"**: Restringe el uso de librer\u00edas externas no est\u00e1ndar (ej. evita Firebase o Retrofit a menos que se justifique con una estrategia *local-first* combinada con Room y corrutinas).\n2. **\"Contexto corrutina seguro\"** para transacciones en bases de datos locales (ejemplo: `safeTransaction` con `Dispatchers.IO`).\n3. **Validaci\u00f3n expl\u00edcita** de l\u00f3gica cr\u00edtica (ej. montos de transacciones) para evitar errores l\u00f3gicos.\n4. **Estructura de dependencias m\u00ednimas**: Prioriza solo las librer\u00edas esenciales (`Room`, `Lifecycle ViewModel`) y evita sobrecarga con alternativas no necesarias.\n\n---\n*Nota*: No hay una arquitectura *nueva* (ej. MVVM, Clean Architecture), pero s\u00ed **convensiones estrictas** para seguridad y rendimiento en el m\u00f3dulo `finances`.",
+    "**Architecture Rule/Convention:**\n**\"Usar `Dispatchers.IO` en DAO/Repository para operaciones de BD local (thread-safe por dise\u00f1o) y aplicar corrutinas nativas (`suspend`, `Flow`) sin librer\u00edas externas.\"**\n\n*(Incluye: estructura modular en `finances` con DAO + Repository, uso estricto de Room + Coroutines Kotlin, y garant\u00eda de thread safety para DB local).*",
+    "The local language model is currently unavailable. Please load a model in LM Studio or set LM_STUDIO_MODEL.",
+    "**Modularized Credit Quote Calculation with Layered Architecture**",
+    "**ARCHITECTURAL RULE**: **\"Use complementary calculation methods (linear amortization vs. compound interest) based on payment structure.\"**\n\n*(Short phrase: **Hybrid credit calculation approach by payment type.**)*",
+    "Convention: Use explicit `WindowWidthSize`"
+  ],
+  "tech_stack": "Android Kotlin + Local First"
+}

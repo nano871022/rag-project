@@ -1,0 +1,9 @@
+location: ~\git\
+server: https://github.com/nano871022/
+repos:
+  - name: finances
+    url: https://github.com/nano871022/finances
+    type: android
+  - name: japl-android-about-module
+    url: https://github.com/nano871022/japl-android-about-module
+    type: module-externo

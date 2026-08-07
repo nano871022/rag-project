@@ -1,0 +1,19 @@
+LLM_PROFILE: default
+LLM_PROVIDER: lmstudio
+LMSTUDIO_MODEL: qwen
+LMSTUDIO_BASE_URL: http://localhost:1234/v1
+LMSTUDIO_API_KEY: lm-studio
+LLM_TEMPERATURE: 0.2
+LLM_MAX_TOKENS: 512
+
+alternate:
+  LLM_PROVIDER: lmstudio
+  LMSTUDIO_MODEL: qwen2.5
+  LMSTUDIO_BASE_URL: http://localhost:1234/v1
+  LMSTUDIO_API_KEY: lm-studio
+  LLM_TEMPERATURE: 0.2
+  LLM_MAX_TOKENS: 512
+
+# Uso:
+# python agents/main_loop.py --profile alternate
+# o export LLM_PROFILE=alternate
