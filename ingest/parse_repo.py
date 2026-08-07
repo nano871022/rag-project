@@ -1,6 +1,7 @@
 import os
 import json
 import re
+import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import List
@@ -406,25 +407,76 @@ def cargar_repos_yaml(config_path: Path) -> List[dict]:
     return repos
 
 
+def resolver_repos_base_dir(config_path: Path) -> Path:
+    location_value = None
+    if config_path.exists():
+        if yaml is not None:
+            try:
+                with config_path.open("r", encoding="utf-8") as f:
+                    data = yaml.safe_load(f) or {}
+                location_value = data.get("location")
+            except Exception:
+                pass
+
+        if not location_value:
+            try:
+                for raw_line in config_path.read_text(encoding="utf-8").splitlines():
+                    line = raw_line.strip()
+                    if line.startswith("location:"):
+                        location_value = line.split(":", 1)[1].strip()
+                        break
+            except Exception:
+                pass
+
+    if not location_value:
+        location_value = "~/repos"
+
+    normalized_location = location_value.replace('\\', '/')
+    return Path(normalized_location).expanduser()
+
+
+def ensure_repo_exists(repo_name: str, repo_url: str | None, repos_base_dir: Path) -> Path:
+    repo_dir = repos_base_dir / repo_name
+    if repo_dir.exists():
+        return repo_dir
+
+    if not repo_url:
+        print(f"  El repo '{repo_name}' no existe en {repo_dir} y no tiene URL para clonarlo.")
+        return repo_dir
+
+    repo_dir.parent.mkdir(parents=True, exist_ok=True)
+    print(f"  Clonando '{repo_name}' en {repo_dir} desde {repo_url}...")
+    try:
+        completed = subprocess.run(["git", "clone", repo_url, str(repo_dir)], capture_output=True, text=True, check=True)
+        print(f"  ¡Éxito! Repo '{repo_name}' clonado correctamente.")
+    except subprocess.CalledProcessError as exc:
+        print(f"  Error al clonar '{repo_name}': {exc.stderr.strip() or exc.stdout.strip()}")
+    except Exception as e:
+        print(f"  Error inesperado al clonar '{repo_name}': {e}")
+
+    return repo_dir
+
+
 if __name__ == "__main__":
     BASE_DIR = Path(__file__).resolve().parent.parent  # ingestion_service/
     CONFIG_PATH = BASE_DIR / "config" / "repos.yaml"
-    REPOS_DIR = BASE_DIR.parent / "repos"  # Sube un nivel a RAG-finances/repos
     SALIDA = BASE_DIR / "output" / "repo-piloto_chunks.jsonl"
 
     os.makedirs(SALIDA.parent, exist_ok=True)
 
     repos_config = cargar_repos_yaml(CONFIG_PATH)
+    repos_base_dir = resolver_repos_base_dir(CONFIG_PATH)
     chunks_totales = []
 
     for repo_config in repos_config:
         repo_name = str(repo_config.get("name", "")).strip()
+        repo_url = str(repo_config.get("url", "")).strip() if repo_config.get("url") else None
         if not repo_name:
             continue
 
-        repo_path = REPOS_DIR / repo_name
+        repo_path = ensure_repo_exists(repo_name, repo_url, repos_base_dir)
         if not repo_path.exists():
-            print(f"  No se encontró la carpeta del repo '{repo_name}' en {repo_path}")
+            print(f"  No se encontró la carpeta del repo '{repo_name}' en {repo_path} y no se pudo descargar.")
             continue
 
         print(f"\nProcesando repo configurado: {repo_name}")
