@@ -1,0 +1,54 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: rag-qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+
+  ingest:
+    build:
+      context: .
+      dockerfile: Dockerfile.ingest
+    container_name: rag-ingest
+    environment:
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - REPOS_LOCATION=/repos
+      - LMSTUDIO_BASE_URL=http://host.docker.internal:1234/v1
+    volumes:
+      - ./config:/app/config
+      - ./output:/app/output
+      - ./repos:/repos
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - qdrant
+
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile.agent
+    container_name: rag-agent
+    stdin_open: true
+    tty: true
+    environment:
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - REPOS_LOCATION=/repos
+      - LMSTUDIO_BASE_URL=http://host.docker.internal:1234/v1
+    volumes:
+      - ./config:/app/config
+      - ./output:/app/output
+      - ./repos:/repos
+      - ./memory.json:/app/memory.json
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - qdrant
+
+volumes:
+  qdrant_data:

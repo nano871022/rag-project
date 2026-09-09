@@ -22,8 +22,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent # Sube a rag_agent_service/
 REPOS_YAML_PATH = BASE_DIR / "config/repos.yaml"
 DEFAULT_REPOS_LOCATION = "~/repos"
 CHUNKS_JSONL_PATH = BASE_DIR / "data/repo-piloto_chunks.jsonl"
-QDRANT_HOST = "localhost"
-QDRANT_PORT = 6333
+QDRANT_HOST = os.getenv("QDRANT_HOST", "localhost")
+QDRANT_PORT = int(os.getenv("QDRANT_PORT", "6333"))
 COLLECTION_NAME = "code_java_kotlin"
 EMBEDDING_MODEL_NAME = "flax-sentence-embeddings/st-codesearch-distilroberta-base"
 RERANKER_MODEL_NAME = "cross-encoder/ms-marco-MiniLM-L-6-v2"
@@ -83,12 +83,12 @@ def _resolver_repos_base_dir(repo_data: dict | None = None) -> Path:
     config = _cargar_repos_config()
     location_value = None
 
-    if repo_data and repo_data.get("location"):
+    if os.getenv("REPOS_LOCATION"):
+        location_value = os.getenv("REPOS_LOCATION")
+    elif repo_data and repo_data.get("location"):
         location_value = repo_data.get("location")
     elif config.get("location"):
         location_value = config.get("location")
-    elif os.getenv("REPOS_LOCATION"):
-        location_value = os.getenv("REPOS_LOCATION")
     else:
         location_value = DEFAULT_REPOS_LOCATION
 

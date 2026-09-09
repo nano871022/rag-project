@@ -337,13 +337,13 @@ def analizar_con_agente_ia(repo_name: str, filepath: str, contenido: str, es_cod
                 cleaned = re.sub(r"\s*```$", "", cleaned)
 
             return json.loads(cleaned)
+        except json.JSONDecodeError as e:
+            print(f"[LLM PARSE WARNING] La respuesta no es un JSON válido: {e}. Guardando contenido crudo.")
+            return {"agent_analysis_raw": raw_content}
         except Exception as e:
             print(f"      [LLM CALL WARNING] Error al llamar al LLM o parsear JSON: {e}. Usando respuesta simulada.")
-            try:
-                if 'raw_content' in locals() and raw_content:
-                    return {"agent_analysis": raw_content}
-            except Exception:
-                pass
+            if 'raw_content' in locals() and raw_content:
+                return {"agent_analysis_raw": raw_content}
 
     # Respuesta simulada de fallback si no se puede usar el LLM o si hay un fallo total
     if es_codigo:
@@ -452,8 +452,8 @@ def cargar_repos_yaml(config_path: Path) -> List[dict]:
 
 
 def resolver_repos_base_dir(config_path: Path) -> Path:
-    location_value = None
-    if config_path.exists():
+    location_value = os.getenv("REPOS_LOCATION")
+    if not location_value and config_path.exists():
         if yaml is not None:
             try:
                 with config_path.open("r", encoding="utf-8") as f:
